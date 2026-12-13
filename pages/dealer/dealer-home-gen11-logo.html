@@ -16,7 +16,8 @@ try { var t = localStorage.getItem('aan-theme'); if (t === 'light' || t === 'dar
 /* LOGO TEST (Dec 13): Alex's new logo (logo-v2) in the top bar, light and dark versions.
    A separate test page; the real Dealer Home is unchanged. */
 .brand.brand--logo { display: inline-flex; align-items: center; gap: 12px; }
-.brand__logo { display: block; height: 30px; width: auto; }
+.brand__logo { display: block; height: 36px; width: auto; }   /* 56px bar: 10px above and below */
+@media (max-width: 1439.98px) { .brand__logo { height: 34px; } }   /* 1280 keeps the whole bar on screen */
 .brand__logo--dark { display: none; }
 html[data-theme="dark"] .brand__logo--light { display: none; }
 html[data-theme="dark"] .brand__logo--dark { display: block; }
