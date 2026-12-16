@@ -1,0 +1,977 @@
+/* ============================================================================
+   AAN GEN 11 — SHARED COMPONENTS
+   One implementation per UI role, used by every Gen 11 page.
+
+   Loaded BEFORE _aan-family.css. Pages carry the component classes in their
+   markup (ui-views / ui-view / ui-toolbar / ui-table / ui-th / ui-ctl …), so a
+   role is one component, not six legacy implementations wearing an override.
+
+   Visual source of truth is Gen 11 itself. The export is authoritative for
+   content, fields, labels, actions and workflow — never for styling.
+   ============================================================================ */
+
+:root {
+  --ctl-dense: 30px;   /* compact table/icon actions */
+  --ctl: 36px;         /* standard: search-adjacent, filters, sort, views */
+  --ctl-lg: 44px;      /* primary CTA / login / major action */
+  --inset: 16px;       /* structural horizontal inset */
+  --inset-ctl: 12px;   /* control horizontal padding */
+}
+
+/* ── VIEW TRACK ──────────────────────────────────────────────────────────────
+   The one view/tab selector: All Vehicles lanes, All Leads lanes, My Work
+   Queue lanes, Manage Dealers views, Accounting Billable/All, Single Lead
+   sections, Single Ticket sections. Same geometry everywhere; only the number
+   of items differs.
+
+   No well under it. My Work Queue has twelve lanes, and a sunken track around
+   them was a 1250px grey bar across the page — a rounded container holding
+   rounded containers, and the heaviest object on a page whose subject is the
+   list below. Only the current lane is an object; the rest are labels. */
+.ui-views {
+  display: inline-flex; align-items: center; flex-wrap: wrap;
+  /* 1px put four bordered section tabs a hairline apart — Overview,
+     Contact, Trade-in read as one segmented slab rather than four choices.
+     The row gap stays tight because a wrapped second line of lanes belongs
+     to the same control; the column gap is separation and gets the tier
+     below the standalone-action 8px. */
+  gap: 4px 6px;
+  min-height: var(--ctl); padding: 0; width: auto;
+  border: 0; border-radius: 0;
+  background: none;
+  box-shadow: none;
+  /* The track may shrink and wrap. Held at `flex: 0 0 auto` it kept its full
+     1245px at 1366 and pushed the Archived switch beside it off the sheet,
+     where the label was cut. */
+  flex: 0 1 auto;
+  max-width: 100%; min-width: 0;
+  overflow: visible;
+}
+
+/* The track owns its items. Several of these tracks are rendered by page JS,
+   so the item rule matches every child rather than relying on a class the
+   generator may not emit. */
+.ui-views > * {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 30px; padding: 0 var(--inset-ctl);
+  border: 0; border-bottom: 0; border-radius: 7px;
+  background: transparent; box-shadow: none;
+  font-family: var(--font); font-size: 13.5px; font-weight: 500; line-height: 1;
+  letter-spacing: 0; text-transform: none; color: var(--ink-2);
+  white-space: nowrap; text-decoration: none; cursor: pointer;
+  flex: 0 0 auto; min-width: 0;
+  transition: background var(--dur, 160ms) var(--ease, ease), color var(--dur, 160ms) var(--ease, ease);
+}
+.ui-views > *:hover { background: var(--well); color: var(--ink); box-shadow: none; }
+/* The chosen item is filled brand, white label, the SAME weight as the rest
+   (DESIGN.md §6, Alex 10-29: the white thumb with a hairline did not read as
+   selected). It is the treatment All Vehicles' Lot lanes and All Leads' tabs
+   were given first; every view row — lanes, saved filters, section tabs —
+   uses it now. Binary toggles (.seg: Yes/No, Rows/Gallery) keep the white
+   thumb on a sunken track. */
+.ui-views > .ui-view--on,
+.ui-views > .lane--on,
+.ui-views > .secnav__b--on,
+.ui-views > [aria-pressed="true"],
+.ui-views > .ui-view--on:hover,
+.ui-views > .lane--on:hover,
+.ui-views > .secnav__b--on:hover {
+  background: var(--brand); color: #fff; font-weight: 500;
+  border: 0; border-bottom: 0;
+  box-shadow: none;
+}
+/* a lane that needs attention (My Work's Pending, Alex 12 Dec: "keep the red outline as an alert", as the new
+   backend draws it): red hairline and red label + count while it is not the chosen lane. Same weight as every
+   lane, so choosing it changes only the colour, never the width. (homework 12-12) */
+.ui-views > .lane--hot, .ui-views > .lane--hot:hover { box-shadow: inset 0 0 0 1px var(--danger-line); color: var(--danger); font-weight: 500; }
+.ui-views > .lane--hot:hover { background: var(--danger-soft); }
+.ui-views > .lane--hot b { color: var(--danger); }
+/* counts share one treatment on every page */
+.ui-views > * b, .ui-views > * .n, .ui-views > * .cnt {
+  font-size: 12.5px; font-weight: 600; color: var(--ink-3);
+  font-variant-numeric: tabular-nums; background: none; padding: 0; border-radius: 0;
+}
+.ui-views > .ui-view--on b, .ui-views > .lane--on b, .ui-views > .secnav__b--on b,
+.ui-views > [aria-pressed="true"] b { color: #fff; background: none; }   /* Nov 18: was 82% white — 4.28:1 in light, 3.8:1 in dark; full white holds AA in both */
+/* legacy decorations — underlines, dividers, carets — are not this component */
+.ui-views > *::after, .ui-views > *::before { content: none; }
+/* a group divider is a hairline, not an empty 24px item pretending to be one */
+.ui-views > .lanes__div, .ui-views > .ui-views__div {
+  display: block; flex: 0 0 1px; width: 1px; min-width: 1px;
+  height: 18px; margin: 0 5px; padding: 0; align-self: center; /* a page's align-self: stretch with a fixed height pins it to the top */
+  background: var(--line-3); border-radius: 0;
+}
+
+/* ── TOOLBAR ─────────────────────────────────────────────────────────────────
+   The horizontal band holding search, sort, filters, columns, view controls
+   and secondary actions. Inside a sheet it separates with a hairline — it is
+   never a second rounded surface floating in the first. */
+.ui-toolbar {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 56px; padding: 10px var(--inset);
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line-2);
+  border-radius: 0; box-shadow: none;
+  min-width: 0;
+}
+.ui-toolbar > * { flex: 0 0 auto; min-width: 0; }
+/* except the view track, which is the one item in a toolbar allowed to give
+   up width: held rigid it pushed the switch beside it off the sheet. */
+.ui-toolbar > .ui-views, .cmdtop > .ui-views, .sub > .ui-views { flex: 0 1 auto; min-width: 0; }
+.ui-toolbar .search, .ui-toolbar .ui-search, .ui-toolbar .fld { flex: 1 1 240px; min-width: 0; }
+.ui-toolbar--sub { min-height: 48px; padding: 8px var(--inset); }
+.ui-toolbar__sp { flex: 1 1 auto; }
+.ui-toolbar .ui-sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: 0 0 auto; }
+
+/* ── CONTROL TIERS ───────────────────────────────────────────────────────────
+   Equivalent roles render at the same height. */
+.ui-ctl, .ui-toolbar .btn, .ui-toolbar .facet__b, .ui-toolbar .sel, .ui-toolbar .fbtn {
+  height: var(--ctl); padding: 0 var(--inset-ctl);
+  border-radius: 9px;
+  font-family: var(--font); font-size: 13.5px; font-weight: 600; line-height: 1;
+}
+.ui-ctl--dense { height: var(--ctl-dense); padding: 0 10px; border-radius: 7px; font-size: 13px; }
+.ui-ctl--lg { height: var(--ctl-lg); padding: 0 18px; border-radius: 10px; font-size: 15px; }
+.ui-toolbar .search, .ui-toolbar .fld, .ui-toolbar input[type="search"] { height: var(--ctl); }
+
+/* select-style control: one line, centred, chevron aligned — never a mini-card */
+.ui-select {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: var(--ctl); padding: 0 34px 0 var(--inset-ctl);
+  border: 0; border-radius: 9px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font); font-size: 13.5px; font-weight: 500; line-height: 1; color: var(--ink);
+  position: relative; white-space: nowrap; min-width: 0;
+}
+.ui-select__label { color: var(--ink-3); font-weight: 500; margin-right: 2px; }
+.ui-select > .i, .ui-select .chev { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; color: var(--ink-4); }
+
+/* compact filter chips — scopes, not capsules */
+.ui-filter {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: var(--ctl-dense); padding: 0 10px;
+  border-radius: 7px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-family: var(--font); font-size: 13px; font-weight: 500; line-height: 1; color: var(--ink-2);
+  white-space: nowrap;
+}
+.ui-filter b { font-size: 12.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ui-filter:hover { background: var(--wash); color: var(--ink); }
+.ui-filter--on {
+  background: var(--brand-soft); color: var(--brand-ink);
+  box-shadow: inset 0 0 0 1px var(--brand-soft-2);
+}
+.ui-filter--on b { color: var(--brand-ink); }
+
+/* ── TABLE GRAMMAR ───────────────────────────────────────────────────────────
+   One header, one row rhythm, one action column, across every list page. */
+.ui-table { background: var(--sheet); border-radius: 0; }
+.ui-thead {
+  /* min-height, not height: several list pages carry two-line labels
+     (WORK TYPE, COMPLETION DATE) and a fixed 38px row left them touching
+     the first data row. Labels are centred in the row — bottom-aligning them
+     glued the one-line labels to the hairline under them. */
+  min-height: 48px; align-items: center; padding: 9px var(--inset);
+  font-family: var(--font); font-size: 11px; font-weight: 700; line-height: 1;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
+  line-height: 1.35;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
+.ui-thead .r, .ui-thead .num { text-align: left; font-variant-numeric: tabular-nums; }   /* Nov 18 (Alex, again): every column left-aligned, numbers and money included; the head sits over its content */
+/* A sortable column is a button inside the header cell. It was resetting the
+   header's own type, so a header row read half caps / half sentence case:
+   PACKAGES FEATURES NOTES beside "Company Name" and "Date Created". The
+   control inherits the header's voice; only the sort arrow is its own. */
+.ui-thead button, .ui-thead .s, .ui-thead a {
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.ui-thead .s--on { color: var(--ink); }
+
+.ui-row { padding: 0 var(--inset); border-bottom: 1px solid var(--line-2); }
+.ui-row:hover { background: var(--wash); }
+.ui-row__act { display: inline-flex; align-items: center; gap: 4px; }
+.ui-row__act .btn { height: var(--ctl-dense); padding: 0 10px; border-radius: 7px; font-size: 13px; }
+
+/* ── SECTION NAV (left rails) ────────────────────────────────────────────────
+   Navigation, not a selected dashboard card: one restrained active state. */
+/* The rail is a card; its items are pills inside that card, so they get the
+   card's own inset. Full-bleed items with a coloured stripe read as a slab
+   cut into the panel rather than as "you are here". */
+.ui-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.ui-nav .rail__sep { margin: 6px 4px; }
+.ui-nav .rail__hint { padding: 6px 4px 0; }
+.ui-nav__i {
+  display: flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 var(--inset-ctl);
+  border-radius: 7px; border: 0;
+  background: transparent; box-shadow: none;
+  font-family: var(--font); font-size: 13.5px; font-weight: 500; line-height: 1;
+  color: var(--ink-2); text-align: left; width: 100%; white-space: nowrap;
+}
+.ui-nav__i:hover { background: var(--well); color: var(--ink); }
+.ui-nav__i--on, .ui-nav__i--on:hover {
+  background: var(--brand-soft); color: var(--brand-ink); font-weight: 600;
+  box-shadow: none;
+}
+.ui-nav__i--on::before, .ui-nav__i--on::after { content: none; }
+.ui-nav__n { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+.ui-nav__i--on .ui-nav__n { color: var(--brand-ink); }
+
+/* ── STRIP (go-live and similar single-line rails) ───────────────────────────
+   Real inset, comfortable vertical padding, intentional fade, nothing cut. */
+/* A strip shows what fits on its line. It does not scroll sideways and it
+   does not fade out mid-word: whatever is left over is counted in the action
+   at its end. */
+.ui-strip {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 0;
+  min-height: 40px; padding: 8px var(--inset);
+  overflow: hidden;
+}
+.ui-strip > * { flex: 0 0 auto; }
+.ui-strip__l {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-4); margin-right: 12px;
+}
+.ui-strip .gl, .ui-strip__i {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 0 12px; font-size: 13px; color: var(--ink-2); text-decoration: none;
+  border-left: 1px solid var(--line-2);
+}
+.ui-strip .gl:first-of-type, .ui-strip__i:first-of-type { border-left: 0; padding-left: 0; }
+.ui-strip .gl b, .ui-strip__i b { font-weight: 600; color: var(--ink); }
+.ui-strip .gl i, .ui-strip__i i { font-style: normal; font-size: 12px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+
+/* ── GLOBAL NAV — Gen 11 active language, no legacy underline ────────────────
+   The staff bar marked the current destination with a long blue underline bar
+   (Work, Accounting, Dealer Management). That is the old web-nav pattern.
+   Active is carried by weight and ink, with a restrained surface on hover. */
+.top .nav__b, .ui-topnav__trigger {
+  box-shadow: none !important;
+  border-bottom: 0 !important;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.top .nav__b::after, .ui-topnav__trigger::after { content: none !important; }
+.top .nav__it--on > .nav__b, .top .nav__b[aria-current], .ui-topnav__trigger[aria-current] {
+  color: var(--brand-ink); font-weight: 650; background: var(--brand-soft);
+}
+.top .nav__b:hover { background: var(--well); }
+/* Every destination in the staff bar was brand-blue, so nothing was current
+   and the bar competed with the page for attention. Blue means "you are here". */
+.top .nav a, .top .nav__b, .top .nav__it > a { color: var(--ink-2); }
+.top .nav__it--on > a, .top .nav__it--on > .nav__b,
+.top .nav a[aria-current], .top .nav__b[aria-current] {
+  color: var(--brand-ink); font-weight: 650; background: var(--brand-soft);
+}
+
+/* ── stacked label+value controls become one standard select ─────────────────
+   "Sort / Default", "Reseller / Any", "Reseller Group / Any" rendered as
+   mini-cards: label above, value pressed to the lower edge, chevron adrift. */
+.facet__b, .selectish, .ui-selectish {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: var(--ctl); padding: 0 var(--inset-ctl);
+  border-radius: 9px; line-height: 1;
+}
+.facet__b .facet__k, .selectish__k {
+  font-size: 13px; font-weight: 500; color: var(--ink-3);
+  text-transform: none; letter-spacing: 0; margin: 0;
+}
+.facet__b .facet__v, .selectish__v {
+  font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 0;
+}
+.facet__b > .i { position: static; margin-left: 2px; width: 12px; height: 12px; color: var(--ink-4); }
+.facet__b::after { content: none; }
+
+/* ── go-live strip: real inset, intentional ending ───────────────────────────*/
+.golive, .ui-strip {
+  min-height: 44px; padding: 10px var(--inset) 10px var(--inset);
+  margin: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent 100%);
+  scrollbar-width: none;
+}
+.golive::-webkit-scrollbar, .ui-strip::-webkit-scrollbar { display: none; }
+.golive .gl, .ui-strip .gl { padding: 0 14px; border-left: 1px solid var(--line-2); }
+.golive .gl:first-of-type, .ui-strip .gl:first-of-type { border-left: 0; padding-left: 0; }
+.golive .golive__l, .ui-strip__l { padding-right: 4px; }
+/* a facet is a single-line control: label, value, chevron on one baseline */
+.facet__b, .cmd .facet__b, .ui-toolbar .facet__b, .qf .facet__b, .sub .facet__b {
+  flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px;
+  height: var(--ctl); padding: 0 var(--inset-ctl); border-radius: 9px;
+}
+.facet__b .facet__k, .facet__b .facet__v { display: inline; line-height: 1; }
+/* the chevron sits in the row after the value, never laid over it (Dec 15: an absolute chevron from the
+   old stacked facet ran under a long value — "When added ↑", "Newest first"; DESIGN.md §0, text never
+   touches another object) */
+.facet__b > .i, .cmd .facet__b > .i, .ui-toolbar .facet__b > .i, .qf .facet__b > .i, .sub .facet__b > .i { position: static; margin: 0 0 0 2px; flex: none; }
+
+/* ── tallies are filters, not capsules ───────────────────────────────────────
+   Manage Dealers' ROSTER row rendered six white pills with shadows, competing
+   with the view track right below it. Filters are compact and quiet; the view
+   selector stays the loud one. */
+.tally { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tally__l, .tally .caps { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-4); margin-right: 6px; }
+:where(button, span, a).tl, .tally :where(button, span, a).tl {
+  height: var(--ctl-dense); padding: 0 10px;
+  border-radius: 7px;
+  background: var(--well); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 13px; font-weight: 500; color: var(--ink-2); gap: 6px;
+}
+:where(button, span, a).tl b, .tally :where(button, span, a).tl b { font-size: 12.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+:where(button, span, a).tl:hover { background: var(--wash); color: var(--ink); }
+.tl--on, :where(button, span, a).tl[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--brand-soft-2); }
+.tl--on b, :where(button, span, a).tl[aria-pressed="true"] b { color: var(--brand-ink); }
+
+/* ── ACTION BUTTON — pressed state ───────────────────────────────────────────
+   A toggle in a toolbar (Crew, Filters, Columns) is an action, not a tab: it
+   keeps the button shape and says "on" with a soft brand fill. */
+.btn--on, .btn[aria-expanded="true"].btn--sheet {
+  background: var(--brand-soft); color: var(--brand-ink);
+  box-shadow: inset 0 0 0 1px var(--brand-soft-2, var(--line-2));
+}
+.btn__n {
+  font-size: 12px; font-weight: 700; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.btn--on .btn__n, .btn[aria-expanded="true"] .btn__n { color: var(--brand-ink); }
+
+/* ── FILTER SET ──────────────────────────────────────────────────────────────
+   A row of chips that narrows what the current view shows. It is deliberately
+   a different object from the view track: chips on the page ground, no sunken
+   well, a caps key naming what is being narrowed. Manage Dealers' ROSTER and
+   Accounting's STATUS are the same object. */
+.ui-filters, .tally {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.flt__k, .tally .caps {
+  margin-right: 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--ink-4);
+  white-space: nowrap;
+}
+
+/* ── CONTROL TIERS — the three heights, named ────────────────────────────────
+   DENSE 30 (chips, row actions) · STANDARD 36 (toolbars, selects, most
+   buttons) · PRIMARY 44 (form fields and the one action that submits them).
+   Login had 44px fields under a 36px submit; the button now belongs to the
+   form it closes. */
+.btn--lg, .ui-ctl--lg { height: var(--ctl-lg); padding: 0 20px; border-radius: 9px; font-size: 15px; }
+.ui-ctl--dense { height: var(--ctl-dense); padding: 0 10px; border-radius: 7px; font-size: 13px; }
+.ui-ctl { height: var(--ctl); }
+
+/* ── TYPE ROLES ──────────────────────────────────────────────────────────────
+   Measured across the ten pages, the same role was being set at different
+   sizes on different pages: a section title was 15px on Single Vehicle and
+   16px on Dealer Edit; a panel title was 15px on Single Ticket and 17px on
+   All Vehicles; helper text ran 11px, 11.5px, 12px and 13px. Six roles, one
+   size each, set here so a page cannot drift again.
+
+   1 · PAGE TITLE — one per page, the subject of the page. */
+.head__t, .page__t, h1 { font-size: 21px; font-weight: 650; letter-spacing: -.018em; line-height: 1.2; }
+
+/* 2 · SECTION TITLE — names a region inside the working surface. */
+.zone__t, .sec__t, .grp__t, h2 { font-size: 17px; font-weight: 650; letter-spacing: -.012em; line-height: 1.25; }
+
+/* 3 · PANEL TITLE — names a card or a dock beside the work. */
+.dock__t, .panel__t, .card__t, .mod__t, h3 { font-size: 15px; font-weight: 650; letter-spacing: -.008em; line-height: 1.3; }
+
+/* 4 · CAPS KEY — the micro-label over a value, a column or a filter set.
+   One size, one weight, one tracking, everywhere. Only labels: the `__h`
+   classes on these pages name a header ROW, and putting them in here turned
+   "6 rooftops · updated 5 min ago" into a shouting two-line caps block. */
+.caps, .facet__k, .pop__lab, .mn__lab, .kv__k, .rail__k, .flt__k, .tog__k, .composer__lab {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2;
+}
+
+/* 5 · HELPER — the quiet line under a control or beside a title. 13px is the
+   floor: below that it stops being readable at arm's length on a 1440 panel. */
+.f__help, .form__note, .secnav__note, .dock__note, .pop__hint, .savebar__hint, .sub, .note__t {
+  font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--ink-3);
+}
+
+/* 6 · CONTROL — the text inside anything you click or type into. */
+.btn, .sel, select, input, textarea { font-size: 14px; font-weight: 500; }
+input, textarea, select { font-weight: 400; }
+
+/* ── NOTHING STICKS TO AN EDGE ───────────────────────────────────────────────
+   Every small object that holds a word — pill, chip, badge, tag, counter,
+   button, lane, cell — is a centred box: the text sits on the optical middle
+   of its own height and never against a border. One rule, everywhere, so a
+   page cannot reintroduce a label pressed to the bottom of its pill. */
+/* `.seg > *` is deliberately NOT in this list: the segmented control's
+   buttons are `inline-grid` with `place-items: center`, which already centres
+   on both axes. Flattening them to `inline-flex` here kept the vertical
+   centring and threw away the horizontal, so every icon sat against the left
+   edge of its slot. */
+.btn, .sel, :where(button, span, a).tl, .tag, .bdg, .badge, .chip, .pill, .lane,
+.ui-view, .ui-filter, .ui-nav__i, .ui-ctl, .facet__b, .kbd, kbd, .tbtn,
+.rlink, .gl, .nav__b {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+/* `.mn__it` is deliberately NOT in that list. A menu item is a full-width row
+   in a column of choices, so it keeps the BLOCK-level flex it already had —
+   `inline-flex` put all fourteen dealers of All Leads’ bulk-assign menu on
+   one line, 2426px wide, and the workspace’s clip then cut off eleven of
+   them. It still gets the vertical centring this rule exists for. */
+.mn__it {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  line-height: 1.25;
+}
+
+/* vertical only: horizontal placement stays whatever each object already had,
+   so a card's caps label does not slide to the middle of its card */
+.btn, .sel, .tbtn, .kbd, kbd { justify-content: center; }
+.bdg, .badge, .tag, .chip, .pill, :where(button, span, a).tl, .ui-filter { justify-content: center; }
+/* a badge or counter inside another control must not re-introduce a baseline */
+.bdg, .badge, .tag, .chip, .pill { padding-top: 0; padding-bottom: 0; }
+
+/* ── DROP-DOWN ARROW — its own space, on the middle line ─────────────────────
+   The native select arrow sat wherever the platform put it, which on the
+   36px controls left it adrift in the middle of a 34px reserved gutter. The
+   arrow is ours now: 12px of air to the right edge, centred on the control. */
+.ui-select, .facet--sel, label.sel-wrap { position: relative; }
+/* inside a wrapper the select is invisible and the wrapper draws the control */
+.ui-select > select, .facet--sel > select {
+  -webkit-appearance: none; -moz-appearance: none; appearance: none;
+  width: 100%; height: 100%;
+  padding: 0 34px 0 var(--inset-ctl);
+  border: 0; background: transparent; box-shadow: none;
+  font: inherit; color: inherit; cursor: pointer;
+}
+/* a select standing on its own keeps its box and gets the same arrow, drawn
+   in the same place, with the same air to the right edge. An SVG, not a pair
+   of gradients — gradients rendered as a smudge at this size. */
+select.sel, select.ui-ctl, .rows select, .cmd select, .zone select, .form select {
+  -webkit-appearance: none; -moz-appearance: none; appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.75 6 8.25l3.5-3.5' fill='none' stroke='%23576070' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-size: 12px 12px;
+  background-repeat: no-repeat;
+}
+
+.ui-select::after, .facet--sel::after {
+  content: ""; position: absolute; right: 13px; top: 50%;
+  width: 9px; height: 9px; margin-top: -3px;
+  border-right: 1.6px solid var(--ink-3);
+  border-bottom: 1.6px solid var(--ink-3);
+  border-radius: 1px;
+  transform: rotate(45deg) translate(-1px, -1px);
+  pointer-events: none;
+}
+.ui-select { padding-right: 0; }
+
+/* an icon-only control keeps a ring of air around its glyph */
+.tbtn, .btn--icon, .ico-btn { min-width: var(--ctl); padding: 0 8px; }
+.tbtn .i, .btn--icon .i { flex: 0 0 auto; }
+
+/* ── A DARK SURFACE STAYS DARK ON HOVER ──────────────────────────────────────
+   Accounting had `button.tile:hover { background: var(--wash) }`, which by
+   specificity beat `.tile--on:hover` and turned the one dark card on the page
+   into a pale slab with near-white text on it — the whole card vanished.
+   A selected or dark surface answers hover in its own register. */
+.tile--on:hover, .tile--on:focus-visible,
+.focal:hover, .value:hover, .attn:hover,
+[class*="--on"].tile:hover { background: var(--focal-2, #223049); }
+.tile--on:hover .tile__k, .tile--on:hover .tile__s { color: var(--focal-ink-3); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CHAPTERS — a long one-page record stops being one sheet
+   Single Lead · Single Ticket
+
+   Whole-page read on Single Lead: the page spends its entire tonal budget in
+   the first 400px on the dark bento, then runs ~3,300px of identical white —
+   sections with the same ground, the same padding and titles at the same
+   weight. Nothing carries dominance below the fold and nothing marks position,
+   so the eye has no stop and no way to count where it is. That is the "one
+   bedsheet" reading: a rhythm failure, not a shortage of decoration.
+
+   Built from what these pages already own — tone, a rule, the type scale. No
+   new component, no card, no stripe:
+     · the ground alternates, so the masses read as separate
+     · every boundary is a full-bleed rule and a wider interval — the stop
+     · every chapter opens with its number, so position becomes countable
+     · the chapter where the work actually happens takes the one warm ground
+   ══════════════════════════════════════════════════════════════════════════ */
+.secs, .zones {
+  counter-reset: chapter;
+  --chapter-wash: #f5f8fc;
+  --chapter-live: #fdf9f2;
+}
+.sec { counter-increment: chapter; padding: 30px 0 40px; position: relative; }
+.sec:nth-of-type(even) { background: var(--chapter-wash); }
+
+/* the chapter the record is actually worked in */
+.sec#s-activity, .sec#s-thread { background: var(--chapter-live); }
+
+/* the stop: a full-bleed rule on the boundary, not a 1px inset that vanishes
+   at a distance */
+.sec + .sec { box-shadow: none; border-top: 1px solid var(--line); }
+/* bands, not cards: the family radius (11a) must not round a chapter band —
+   homework 12-12, straight sections on every page */
+.secs > .sec, .zones > .zone { border-radius: 0; }
+
+/* the chapter mark — position you can count, in the page's own caps voice */
+.sec__h { gap: 10px; padding-bottom: 12px; margin-bottom: 4px; box-shadow: inset 0 -1px 0 var(--line-2); }
+.sec__h::before {
+  content: counter(chapter, decimal-leading-zero);
+  flex: none; align-self: center; min-width: 26px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  color: var(--ink-4); font-variant-numeric: tabular-nums;
+}
+/* the section title role (DESIGN.md §18): 18 / 600 on every page - set here once, no page restates it */
+.sec__h h2 { font-size: 18px; font-weight: 600; letter-spacing: -.012em; }
+/* Dealer Edit is the same record read at a different angle: seven zones on one
+   white card, separated by a 1px inset that disappears at a distance. Same
+   treatment, keyed to the class that page uses. No live chapter here — nothing
+   on this form is the place the work happens, so nothing takes the accent. */
+.zone { counter-increment: chapter; }
+.zone:nth-of-type(even) { background: var(--chapter-wash); }
+.zone + .zone { box-shadow: none; border-top: 1px solid var(--line); }
+.zone__hd {
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  box-shadow: inset 0 -1px 0 var(--line-2);
+}
+.zone__hd::before {
+  content: counter(chapter, decimal-leading-zero);
+  flex: none; align-self: center; min-width: 26px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  color: var(--ink-4); font-variant-numeric: tabular-nums;
+}
+.zone__t { font-size: 18px; font-weight: 600; letter-spacing: -.012em; }
+
+/* == ONE SYSTEM (Alex 10-30: "the same elements, shadows, colours, dividers on every page") ==
+   Measured against All Vehicles and Single Vehicle, the pages made first, which are the
+   reference. Loaded last on every page, so a page cannot drift from these again. */
+/* buttons: one radius */
+.app .btn { border-radius: 9px; }
+/* the primary action: brand fill and its blue lift, as All Vehicles' Add vehicle */
+.app .btn--primary { background-color: var(--brand); color: #fff; box-shadow: 0 10px 22px -10px rgba(29, 95, 230, .70), inset 0 1px 0 rgba(255, 255, 255, .32); }
+.app .btn--primary:hover { background-color: var(--brand-hover, #1a50c4); }
+.app .btn--primary:disabled { box-shadow: none; }
+/* state chips: the status chip of All Vehicles - 24px, 7px radius, 13 / 600 */
+.app .stat, .app .chips .chip:not(.chip--id):not(.wchip):not(.chip--type), .app .head__sub > .chip:not(.chip--id), .app .bdg, .app .c-pkg .bdg { height: 24px; border-radius: 7px; line-height: 1; }
+/* the demo marker reads in sentence case like every other tag */
+.app .demo { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+/* a sub-entry of a menu ("--Last 200" under its queue), the same on every staff page */
+.app .mn__it--sub { padding-left: var(--s5); color: var(--ink-3); font-size: 13px; }
+/* the page title is Archivo at 92% width on every page (was restated in five page files) */
+.app .head h1, .app .head--card > h1, .app .cock__t { font-stretch: 92%; }
+/* the platform bar: a 16px inset and the mark flush with it, so the AAN mark sits at x = 32 on every
+   shell page (the staff pages carried a padded brand link, and two of them an 8px bar inset) */
+.app .top { padding-left: var(--s4); padding-right: var(--s4); }
+.app .top .brand { padding: 0; }
+/* the account avatar is 28px on every page (Single Vehicle's .avt was 34) */
+.app .avt { width: 28px; height: 28px; font-size: 13px; }
+/* what is typed in the global search is ink, as on the dealer pages */
+.app .gsearch input { color: var(--ink); }
+/* facet buttons read ink-2 at rest, as All Vehicles */
+.app .facet__b { color: var(--ink-2); }
+/* menu items: ink at rest, the chosen one brand-ink 600, as All Vehicles */
+.app .mn__it:not(.mn__it--sub):not(.mn__it--danger) { color: var(--ink); }
+.app .mn__it.mn__it--on:not(.mn__it--danger) { color: var(--brand-ink); } /* (0,4,0): must outrank the rest rule above */
+/* a record's id: an outline pill with its label and the number in mono (DESIGN.md §21) */
+.app .chip--id { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: none; box-shadow: inset 0 0 0 1px var(--line-3); font-size: 12.5px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+.app .chip--id b { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+/* the staff identity mark is the 28px avatar of All Vehicles (it was 26) */
+.app .top .me__mk { width: 28px; height: 28px; }
+/* zebra on every long list, as All Vehicles (DESIGN.md §10): every second row takes the wash.
+   "of .row" counts rows only, so an open sheet between two rows does not break the rhythm.
+   Hover, the open row, a selected row and the drag / jump targets keep their own tint. */
+.app #tb > .row:nth-child(even of .row):not(.row--alt):not(:hover):not(.open):not(.sel):not(.row--target):not(.row--over) {
+  background: color-mix(in srgb, var(--wash) 55%, var(--sheet));
+}
+/* the same zebra on a data table inside a page (a ledger, a log table): mark the table .zebra */
+.app table.zebra > tbody > tr:nth-child(even):not(:hover) > td { background: color-mix(in srgb, var(--wash) 55%, var(--sheet)); }
+
+/* == TABLET, 768–1279px (DESIGN.md §41) ======================================================
+   Everything below sits inside max-width queries: at 1280px and up nothing here applies, so the
+   desktop build is unchanged. Origin of every pattern: All Vehicles. Nothing is dropped at a
+   narrower width — what does not fit wraps, reflows, scrolls in its own container or moves
+   behind a visible, labelled control. Type roles do not shrink. */
+@media (max-width: 1279.98px) {
+  /* the platform bar on two rows where the destinations do not fit (staff below 1280): the mark,
+     the search and the utilities on the first, every nav group on the second */
+  :root:has(.app > .top .me) { --stick-bar: 100px; --bar-track: 120px; }
+  .app > .top:has(.me) { height: var(--stick-bar); flex-wrap: wrap; align-content: center; row-gap: 14px; }
+  .app > .top:has(.me) > .nav { order: 9; flex: 1 0 100%; min-width: 0; margin: 0; }
+  .app > .top:has(.me) > .nav, .app > .top:has(.me) .nav__it { height: 40px; }
+  /* the global search keeps its field (the 1300px rule had made it a glyph with no input) */
+  .app > .top .gsearch { display: flex; width: 200px; padding: 0 var(--s2) 0 10px; justify-content: flex-start; }
+  .app > .top .gsearch input { display: block; min-width: 0; }
+
+  /* page head: the title and its actions wrap to a second line instead of running off the page */
+  .app { --headh: auto; }
+  .app > .head:not(.head--card) { flex-wrap: wrap; height: auto; min-height: 0; row-gap: var(--s2); }
+  .app > .head .head__actions { flex-wrap: wrap; }
+  /* the band under the command band: the scope line on its own row, the filters wrap under it */
+  .app .field .sub.ui-toolbar { flex-wrap: wrap; height: auto; row-gap: var(--s2); }
+  .app .field .sub.ui-toolbar > .scope { flex: 1 0 100%; }
+  .app .field .sub.ui-toolbar > .qf { flex: 1 1 0; min-width: 0; flex-wrap: wrap; margin-left: 0; }
+  .app .az { flex: 1 1 0; min-width: 0; flex-wrap: wrap; height: auto; }
+
+  /* touch targets: every control is at least 36px tall below 1280; glyph-only controls 36 x 36.
+     Sizes grow, type roles do not change */
+  .app :is(.btn, .nav__b, .facet__b, .ui-view, .secnav__b, .mn__it, .menu__l, .gsearch, .dealer, .me, .rail__i, .rail__b, .ui-nav__i) { min-height: 36px; }
+  .app :is(.tbtn, .dock__x, .btn--icon, .pg button, .dock__nav button) { min-width: 36px; min-height: 36px; }
+  .app :is(.az__b, .az button) { min-height: 36px; }
+  .app :is(.av, .avt) { position: relative; }
+  .app :is(.av, .avt)::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+
+  /* record head cards: the action row wraps; the title keeps its role and one line */
+  .app .head--card .head__top, .app .cockpit--card .cock__top { flex-wrap: wrap; row-gap: var(--s2); }
+
+  /* wide lists scroll inside their own container (#tb), never the page. The column head stays
+     sticky on the page and follows the rows sideways (--sx); --tw is the table's own width, the
+     same for the head and every row (_aan-tablet.js) */
+  .app .rows.ui-table { overflow: visible; }
+  .app .rows.ui-table > #tb { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+  .app .rows.ui-table > #tb > .row, .app .rows.ui-table > .hd { width: var(--tw, auto); }
+  .app .rows.ui-table > .hd { transform: translateX(calc(var(--sx, 0) * -1px)); }
+  .app .rows.ui-table > #tb > :is(.exp, .empty, .gal) { position: sticky; left: 0; }
+  :where(.app .rows.ui-table > #tb > .row) { background-color: var(--sheet); }
+  /* the record's name / id column stays in view while the others scroll under it */
+  .app .rows.ui-table > #tb > .row > :is(.stk, .ld, .c-tkt, .c-name) {
+    position: sticky; left: 0; z-index: 2; background: inherit; box-shadow: 1px 0 0 var(--line-2);
+  }
+  .app .rows.ui-table > .hd > :is([data-sort="stock"], .c-lead, .c-tkt, .c-name) {
+    position: relative; z-index: 2; background: inherit; box-shadow: 1px 0 0 var(--line-2);
+    translate: max(0px, calc(var(--sx, 0) * 1px - var(--idx, 0px))) 0;
+  }
+}
+/* the dealer bar has room for one row down to 1140 (was 1024; Marketing came back to the menu on Nov 16 and the row
+   needed 1100px) */
+@media (max-width: 1139.98px) {
+  :root:has(.app > .top .dealer) { --stick-bar: 100px; --bar-track: 120px; }
+  .app > .top:has(.dealer) { height: var(--stick-bar); flex-wrap: wrap; align-content: center; row-gap: 14px; }
+  .app > .top:has(.dealer) > .nav { order: 9; flex: 1 0 100%; min-width: 0; margin: 0; }
+  .app > .top:has(.dealer) > .nav, .app > .top:has(.dealer) .nav__it { height: 40px; }
+}
+/* boards reflow: the first card across the row, the others two by two. From 1280, the tablet line every other rule here
+   uses (was 1180; Dec 15): the board prints full counts now ("12,616"), and below 1280 a Needs-attention tile in one
+   row came down to 165px — too narrow for a 96px figure and even the short label beside it */
+@media (max-width: 1279.98px) {
+  .app .bento { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); grid-template-areas: none; }
+  .app .bento > * { grid-area: auto; }
+  .app .bento > :first-child, .app .bento > :last-child:nth-child(even) { grid-column: 1 / -1; }
+  /* Nov 18: the top card is alone in its row here, so its inset sets its height — room for five rows
+     (All Leads' five statuses) on every page, so All Vehicles' and All Leads' boards stay one height */
+  .app .bento .agerows { min-height: calc(5 * var(--ctl-dense) + 7px); }
+}
+@media (max-width: 1179.98px) {
+
+  /* a dock that does not fit beside the content becomes an overlay at the right; its toggle and its
+     close button stay what they are (_aan-tablet.js starts it closed if a page opens it on load) */
+  .app.dock-open { grid-template-columns: minmax(0, 1fr); }
+  .app > .dock {
+    position: fixed; z-index: var(--z-menu);
+    top: calc(var(--stick-bar) + var(--s5)); right: var(--gutter); bottom: var(--gutter);
+    width: min(440px, calc(100vw - 2 * var(--gutter))); max-height: none; height: auto; align-self: stretch;
+    box-shadow: var(--el-3);
+  }
+}
+/* touch screens in the tablet range: nothing waits for a hover. A control a pointer reveals on hover
+   is shown; a "?" mark and the edit-lock tip open on tap (the native title never shows on touch) */
+@media (hover: none) and (max-width: 1279.98px) {
+  .app .row .acts { display: inline-flex; }
+  .app :is(.photo__x, .row .frf, .row .dlr__site, .row .dlr .i) { opacity: 1; }
+  .app .lock--mine:focus .lock__tip { opacity: 1; visibility: visible; }
+  .app .f__q { position: relative; }
+  .app .f__q:focus::after {
+    content: attr(aria-label); position: absolute; left: -8px; top: calc(100% + 8px); z-index: var(--z-menu);
+    width: max-content; max-width: min(280px, 60vw); padding: 10px 12px; border-radius: var(--r-inner);
+    background: var(--ink); color: #fff; font: 400 13px/1.45 var(--font); letter-spacing: 0; text-align: left;
+    white-space: normal; box-shadow: 0 8px 24px rgba(16, 21, 31, .18);
+  }
+}
+/* touch targets for the small things (links in cells, glyph buttons, switches, checkboxes): the drawn
+   size stays, an invisible ::before makes the hit area at least 36 x 36 (only on classes whose
+   ::before is free); fields grow to 36px */
+@media (pointer: coarse) and (max-width: 1279.98px) {
+  .app :is(.fld, .in, .sel, select:not([class]), .agerow, .head .nav__it > button, .cc__disc) { min-height: 36px; }
+  .app :is(a[href]:not([class]), a.stock, a.tkt, a.dlr, a.dlr__site, a.gear, a.ra, a.c--1, a.s, a.gl, a.atlas, a.brand,
+    a.ctag, a.dbchip, .copy, .del, .ed, .ev__more, .ev__reply, .ev__rm, .frf, .grip, .linkbtn, .pkgl, .prov, button.s,
+    .seal__b, .addb, button.sw, .tl, .fchip, .fsw__c, .seg__b, .chip.wchip, .savebar__b, label.sw, label.seg__o, input.ck,
+    input.ring, .ctag button, #tb > .row > button, .acts button) { position: relative; }
+  .app :is(a[href]:not([class]), a.stock, a.tkt, a.dlr, a.dlr__site, a.gear, a.ra, a.c--1, a.s, a.gl, a.atlas, a.brand,
+    a.ctag, a.dbchip, .copy, .del, .ed, .ev__more, .ev__reply, .ev__rm, .frf, .grip, .linkbtn, .pkgl, .prov, button.s,
+    .seal__b, .addb, button.sw, .tl, .fchip, .fsw__c, .seg__b, .chip.wchip, .savebar__b, label.sw, label.seg__o, input.ck,
+    input.ring, .ctag button, #tb > .row > button, .acts button, .photo__x, .f__q, .lock--mine)::before {
+    content: ""; position: absolute; z-index: 1;
+    top: min(0px, calc((100% - 36px) / 2)); bottom: min(0px, calc((100% - 36px) / 2));
+    left: min(0px, calc((100% - 36px) / 2)); right: min(0px, calc((100% - 36px) / 2));
+  }
+}
+
+/* ── TEXT INSET — text never touches the edge of its own element ─────────────
+   Alex, Nov 17: "тексты никогда не должны прилипать к краю элемента". Measured
+   5–7px on tags, counters, keys, the mark and the nav item; every word or number
+   in a filled, ringed or bordered element now has at least 8px each side.
+   Centred single-glyph tiles (avatars, the dealer mark, A / P / T package letters,
+   the photo index and count, a count on a button) are drawn glyphs, not labels,
+   and keep their square. The selectors carry .app (and body where the origin rule
+   is already .app-scoped) so they beat the page rules they replace, whatever order
+   a page loads its stylesheets in. DESIGN.md §2 · §27. */
+.app .top .brand__mk { padding-left: 8px; padding-right: 8px; }
+@media (max-width: 1799.98px) { .app .top .nav__b { padding-left: 8px; padding-right: 8px; } }
+.app kbd { padding-left: 8px; padding-right: 8px; }
+.app .row .tags .tag--flag, .app .tag--flag,
+.app .row .tags .tag--more, .app .tag--more { padding-left: 8px; padding-right: 8px; }
+.app .rail .badge:not(.badge--dot), .app .badge:not(.badge--dot) { padding-left: 8px; padding-right: 8px; }
+.app .age, .app .demo, .app .att__gone { padding-left: 8px; padding-right: 8px; }
+body .app .ft, body .app .nt, body .app .vt, body .app .c-pkg .bdg { padding-left: 8px; padding-right: 8px; }
+.app .c-mail .more { padding-left: 8px; padding-right: 8px; }
+.app .stk__l a.stock, .app .vcar__img .st { padding-left: 8px; padding-right: 8px; }   /* the tinted stock link (All Vehicles), the state over the car photo (Single Lead) */
+/* the two caps tags become sentence-case tags (DESIGN.md §27: no caps on any chip or tag) */
+.app .grp__ed, .app .em__dir { padding-left: 8px; padding-right: 8px; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+
+/* Nov 18 — the theme item in the staff user menu is a <button>: it takes the menu item's look, not the browser's */
+button.mn__it { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+
+/* Nov 18 — the theme button in the bar (Alex: a visible switch): moon in light, sun in dark. Shown at 1280 and up;
+   below that the bar has no room (it overflowed at 1180), and the theme lives in the account / user menu only. */
+.tbtn.tbtn--theme .t-sun { display: none; }
+html[data-theme="dark"] .tbtn.tbtn--theme .t-sun { display: block; }
+html[data-theme="dark"] .tbtn.tbtn--theme .t-moon { display: none; }
+@media (max-width: 1279.98px) { .tbtn.tbtn--theme { display: none; } }
+
+/* Nov 18 — a column head that IS its sort button (Accounting's Balance, All Leads' Status) sat flush on its own
+   divider: the button reset zeroes its padding. It takes the 12px its cells have, so head and values start level. */
+.app .hd > .s.c-bal, .app .hd > .s.c-status { padding-left: var(--s3); }
+
+/* the list's command search shows where the typing goes (Nov 18, the DS pass): its pill shadow plus a brand ring.
+   All Vehicles had no focus state on it at all; My Work Queue had the ring alone. */
+.app .cmd .search:focus-within { box-shadow: inset 0 0 0 1px var(--brand), var(--sh-pill); } /* ring first: --sh-pill ends with a white 1px top highlight that hid the ring's top edge */
+/* one ring, not two (homework 12-12): the field inside the pill drew the global 2px focus outline as a second,
+   square box inside the pill's ring. The pill carries it alone, at the same 2px weight as every other focus ring. */
+.app .cmd .search:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--brand), var(--sh-pill); }
+.app .cmd .search input:focus, .app .cmd .search input:focus-visible { outline: none; }
+
+/* the column head keeps the rows' inset (Nov 18, found by the test pages): from 1280 to 1399 the staff lists step their
+   rows to an 8px inset (--sheet-inset) while the shared head kept 16, so on Manage Dealers, Accounting and Feeds
+   Incoming every key stood 8px right of its column. Every page publishes --sheet-inset as its rows' inset. */
+@media (max-width: 1399.98px) {   /* tablet too: the same slip at 1024 */
+  .app .rows.ui-table > .hd.ui-thead { padding-left: var(--sheet-inset); padding-right: var(--sheet-inset); }
+}
+
+/* ── SELECT LIST — our list, never the operating system's ────────────────────
+   Every <select> opens this list (../_aan-select.js); the select itself keeps its
+   value and events. The Gen 11 pop-over: sheet card, soft shadow, 6px inset,
+   34px rows with 10px of air at each side, a check on the chosen item, a filter
+   field above more than 12 options. Long options wrap; nothing is cut. */
+.aan-sl {
+  position: fixed; z-index: 70;
+  display: flex; flex-direction: column;
+  max-width: min(440px, calc(100vw - 32px));
+  background: var(--sheet, #fff);
+  border-radius: 12px;
+  box-shadow: var(--sh-soft, 0 24px 56px -30px rgba(16, 24, 40, .38), 0 2px 6px -2px rgba(16, 24, 40, .12)), 0 0 0 1px var(--line-2, #e5e9ef);
+  font-family: var(--font); color: var(--ink);
+  overflow: hidden;
+}
+.aan-sl__search { flex: 0 0 auto; padding: 8px; border-bottom: 1px solid var(--line-2, #e5e9ef); }
+.aan-sl__q {
+  width: 100%; height: 34px; padding: 0 10px;
+  border: 0; border-radius: 8px;
+  background: var(--well, var(--wash));
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit; font-size: 14px; font-weight: 400; color: var(--ink);
+}
+.aan-sl__q:focus { outline: none; box-shadow: inset 0 0 0 1px var(--brand), 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); }
+.aan-sl__list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px; outline: none; overscroll-behavior: contain; }
+.aan-sl__it {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 34px; padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--ink);
+  cursor: pointer; user-select: none;
+}
+.aan-sl__it.is-active { background: var(--wash); }
+.aan-sl__it[aria-selected="true"] { font-weight: 600; color: var(--brand-ink); }
+.aan-sl__it[aria-disabled="true"] { color: var(--ink-4); cursor: default; }
+.aan-sl__t { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.aan-sl__ck { flex: 0 0 16px; width: 16px; height: 16px; color: var(--brand); visibility: hidden; }
+.aan-sl__it[aria-selected="true"] .aan-sl__ck { visibility: visible; }
+.aan-sl__grp {
+  padding: 10px 10px 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-4);
+}
+.aan-sl__grp:first-child { padding-top: 4px; }
+.aan-sl__empty { padding: 12px 16px; font-size: 13px; color: var(--ink-3); }
+
+/* ── DATE PICKER — our calendar, never the operating system's ─────────────────
+   (../_aan-date.js) The field stays typeable; its native calendar icon is hidden
+   and ours sits in the same place, 12px from the right edge like the select arrow. */
+input[type="date"]:not([data-native]), input[type="datetime-local"]:not([data-native]) {
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23576070' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
+}
+html[data-theme="dark"] input[type="date"]:not([data-native]), html[data-theme="dark"] input[type="datetime-local"]:not([data-native]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a8b3' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+input[type="date"]:not([data-native])::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]:not([data-native])::-webkit-calendar-picker-indicator { display: none; }
+.aan-dp {
+  position: fixed; z-index: 65;
+  width: 296px; padding: 12px;
+  background: var(--sheet, #fff);
+  border-radius: 12px;
+  box-shadow: var(--sh-soft, 0 24px 56px -30px rgba(16, 24, 40, .38), 0 2px 6px -2px rgba(16, 24, 40, .12)), 0 0 0 1px var(--line-2, #e5e9ef);
+  font-family: var(--font); color: var(--ink);
+}
+.aan-dp__hd { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.aan-dp__t { flex: 1; text-align: center; font-size: 14px; font-weight: 650; }
+.aan-dp__nav {
+  display: inline-grid; place-items: center; width: 32px; height: 32px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.aan-dp__nav:hover { background: var(--wash); }
+.aan-dp__nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.aan-dp__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.aan-dp__wd { display: grid; place-items: center; height: 28px; font-size: 12px; font-weight: 600; color: var(--ink-4); }
+.aan-dp__d {
+  display: grid; place-items: center; height: 36px;
+  border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); cursor: pointer;
+}
+.aan-dp__d:hover { background: var(--wash); }
+.aan-dp__d.is-out { color: var(--ink-4); }
+.aan-dp__d.is-today { box-shadow: inset 0 0 0 1px var(--line-3, var(--ink-4)); font-weight: 600; }
+.aan-dp__d.is-on, .aan-dp__d.is-on:hover { background: var(--brand); color: #fff; font-weight: 650; box-shadow: none; }
+.aan-dp__d:disabled { color: var(--ink-4); opacity: .45; cursor: default; background: transparent; }
+.aan-dp__d:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.aan-dp__tm { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.aan-dp__tl { margin-right: auto; font-size: 13px; color: var(--ink-3); }
+.aan-dp__tm .sel { height: 32px; min-width: 64px; }
+.aan-dp__colon { color: var(--ink-3); }
+.aan-dp__ft { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-2); }
+.aan-dp__lk {
+  height: 30px; padding: 0 10px;
+  border: 0; border-radius: 7px; background: transparent;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--brand-ink); cursor: pointer;
+}
+.aan-dp__lk:hover { background: var(--wash); }
+
+/* pick lists (Rep, Status, Source, Provider, Type…): the check marks the chosen
+   item only; the others keep its space so the names never shift (homework 12-12).
+   Column chooser (#p-cols) keeps its own faint checks by id. */
+.mn__it:not(.mn__it--on) > .i:has(> use[href="#i-check"]) { visibility: hidden; }
+
+/* ── rich-text field (.aan-rte) · CKEditor 4 in the Gen 11 skin ──────────────
+   homework 12-12: Single Lead's Write email. The same moono-lisa flattening as
+   Single Vehicle's Descriptions (#desc-pane, which keeps its own tab-attached
+   copy), as a free-standing field: one hairline frame on the control radius, a
+   white toolbar, the page's wash on hover. */
+.aan-rte .cke_chrome { border: 0; border-radius: var(--r-control, 10px); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); padding: 1px; background: var(--sheet); }
+.aan-rte .cke_inner { border-radius: calc(var(--r-control, 10px) - 1px); overflow: hidden; background: var(--sheet); }
+.aan-rte .cke_top { background: var(--sheet); border: 0; border-bottom: 1px solid var(--line-2); padding: 10px 14px 6px; box-shadow: none; }
+.aan-rte .cke_bottom { background: var(--sheet); border-top: 1px solid var(--line-2); }
+.aan-rte .cke_toolbar { margin: 0 8px 8px 0; }
+.aan-rte .cke_toolgroup { background: none; border: 0; }
+.aan-rte .cke_toolgroup a.cke_button { padding: 6px; margin-right: 1px; border-radius: 6px; }
+.aan-rte .cke_toolgroup a.cke_button:hover, .aan-rte .cke_combo_button:hover { background: var(--wash); }
+.aan-rte .cke_button__source_label { font-size: 13px; padding-left: 4px; }
+.aan-rte .cke_toolbar_separator { background-color: var(--line-2); height: 18px; margin: 5px 6px 0; }
+.aan-rte .cke_combo { margin-right: 6px; }
+.aan-rte .cke_combo:after { display: none; }
+.aan-rte .cke_combo_button { height: 32px; margin: 0; background: var(--sheet); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-2); }
+.aan-rte .cke_combo_text { line-height: 32px; font-size: 13px; padding-left: 10px; width: 78px; }
+.aan-rte .cke_combo_open { margin-top: 0; height: 32px; display: inline-flex; align-items: center; }
+.aan-rte .cke_combo_arrow { margin: 0 !important; }
+/* dark theme: CKEditor's icons are dark sprites, drawn black on the dark toolbar (Single Vehicle's
+   Descriptions shipped that way too). They are inverted to light; the combos take the field ink.
+   The writing area stays white on purpose: it is the email / the web page being written. */
+html[data-theme="dark"] .aan-rte .cke_button_icon, html[data-theme="dark"] #desc-pane .cke_button_icon,
+html[data-theme="dark"] .aan-rte .cke_combo_arrow, html[data-theme="dark"] #desc-pane .cke_combo_arrow,
+html[data-theme="dark"] .aan-rte .cke_button_arrow, html[data-theme="dark"] #desc-pane .cke_button_arrow { filter: invert(1) brightness(.92); }
+html[data-theme="dark"] .aan-rte .cke_button_label, html[data-theme="dark"] #desc-pane .cke_button_label,
+html[data-theme="dark"] .aan-rte .cke_combo_text, html[data-theme="dark"] #desc-pane .cke_combo_text { color: var(--ink-2); }
+html[data-theme="dark"] .aan-rte .cke_button_disabled .cke_button_icon, html[data-theme="dark"] #desc-pane .cke_button_disabled .cke_button_icon { opacity: .35; }
+html[data-theme="dark"] .aan-rte .cke_toolgroup a.cke_button:hover, html[data-theme="dark"] #desc-pane .cke_toolgroup a.cke_button:hover,
+html[data-theme="dark"] .aan-rte .cke_combo_button:hover, html[data-theme="dark"] #desc-pane .cke_combo_button:hover { background: var(--wash); }
+
+/* ── SWITCH (ui-switch) ─────────────────────────────────────────────────────
+   The one on/off control. Geometry and ON colour from All Vehicles' "On
+   website" switch (the earliest page wins): a 34x20 track, a 16px thumb, ON in
+   --ok, "this thing is running". Two variants already exist on the pages:
+     --brand      a view or filter toggle (My Work Queue's "Archived")
+     --alert-off  OFF is a problem worth seeing (All Vehicles' "Hidden on site")
+   Markup: <label class="ui-switch"><input type="checkbox" role="switch">
+           <span class="ui-switch__t"></span><span class="ui-switch__l">Label</span></label>
+   The label text is optional; without it the input carries an aria-label.
+   Added 2026-11-17. Single Vehicle (.sw, 42x24) and My Work Queue (.sw, 30x18)
+   still draw their own and converge on this one once approved. */
+.ui-switch { position: relative; display: inline-flex; align-items: center; gap: var(--s2, 8px); flex: 0 0 auto; cursor: pointer; }
+.ui-switch input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+.ui-switch__t {
+  position: relative; display: block; flex: none; width: 34px; height: 20px; border-radius: 999px;
+  background: var(--line-3, #c5cbd5);
+  transition: background-color var(--dur, 160ms) var(--ease, ease);
+}
+.ui-switch__t::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  transition: left var(--dur, 160ms) var(--ease, ease);
+}
+.ui-switch input:checked + .ui-switch__t { background: var(--ok, #12704a); }
+.ui-switch input:checked + .ui-switch__t::after { left: 16px; }
+.ui-switch--brand input:checked + .ui-switch__t { background: var(--brand, #1f5fe0); }
+.ui-switch--alert-off input:not(:checked) + .ui-switch__t { background: var(--danger, #bd3328); }
+.ui-switch input:focus-visible + .ui-switch__t { outline: 2px solid var(--brand, #1f5fe0); outline-offset: 2px; }
+.ui-switch input:disabled + .ui-switch__t { opacity: .5; cursor: not-allowed; }
+.ui-switch__l { font-size: 14px; color: var(--ink-2, #353e4e); white-space: nowrap; }
+@media (pointer: coarse) and (max-width: 1279.98px) { .app .ui-switch { min-height: 36px; } }
+
+/* ── Every drop opens softly (Alex, Dec 15: "otkritije ne topornoje") ──────────────────────────────────────────
+   A popover (Sort, Make, Columns, a filter), a platform-bar menu and a modal used to appear in one frame
+   (display: none → block). Now they arrive: fade from 0 and settle 4px down (a modal's panel 8px up), 160ms /
+   240ms on the standard ease-out. Closing stays instant — the eye is already elsewhere. `translate`, not
+   `transform`, so no positioning transform is overridden. The accordions (a row's sheet, a sheet section,
+   Insights, the Filters dock) already ease their height / slide; nothing here changes them. */
+@keyframes aan-drop-in { from { opacity: 0; translate: 0 -4px; } }
+@keyframes aan-fade-in { from { opacity: 0; } }
+@keyframes aan-rise-in { from { opacity: 0; translate: 0 8px; } }
+.pop--open, .nav__it--open > .menu { animation: aan-drop-in var(--dur, 160ms) var(--ease, cubic-bezier(.2, 0, 0, 1)); }
+@media (hover: hover) { .nav__it:hover > .menu { animation: aan-drop-in var(--dur, 160ms) var(--ease, cubic-bezier(.2, 0, 0, 1)); } }
+.modal--open { animation: aan-fade-in var(--dur, 160ms) var(--ease, cubic-bezier(.2, 0, 0, 1)); }
+.modal--open .modal__p { animation: aan-rise-in var(--dur2, 240ms) var(--ease, cubic-bezier(.2, 0, 0, 1)); }
+@media (prefers-reduced-motion: reduce) {
+  .pop--open, .nav__it--open > .menu, .nav__it:hover > .menu, .modal--open, .modal--open .modal__p { animation: none; }
+}
+
+/* ── Close (×) — one control, seen at once (Alex, Dec 15: "krestik close videlitj srazu") ───────────────────
+   It was a bare glyph in ink-2/ink-3 that only showed a shape on hover: the way out of a sheet, a dock, a
+   modal had to be hunted for. Now it is a button at rest: 34px square (36 on touch, above), the control
+   radius, a light fill and a hairline, the × at 16px in ink-2. Hover: stronger fill and line, × in full ink.
+   Press: settles 1px. Same everywhere — the vehicle sheet, Filters / Columns, a modal, Insights. */
+.app :is(.exp .exp__x, .dock__x, .modal__x, .ins__x) {
+  display: inline-grid; place-items: center; flex: none;
+  width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: var(--r-control, 9px);
+  background: var(--well, #eef1f5);
+  box-shadow: inset 0 0 0 1px var(--line-2, #e5e9ef);
+  color: var(--ink-2, #353e4e); cursor: pointer;
+  transition: background-color var(--dur, 160ms) var(--ease, ease), box-shadow var(--dur, 160ms) var(--ease, ease),
+              color var(--dur, 160ms) var(--ease, ease), translate var(--dur, 160ms) var(--ease, ease);
+}
+.app :is(.exp .exp__x, .dock__x, .modal__x, .ins__x) .i { width: 16px; height: 16px; }
+.app :is(.exp .exp__x, .dock__x, .modal__x, .ins__x):hover {
+  background: var(--wash, #e4e9f0); box-shadow: inset 0 0 0 1px var(--line-3, #c5cbd5); color: var(--ink, #10151f);
+}
+.app :is(.exp .exp__x, .dock__x, .modal__x, .ins__x):active { translate: 0 1px; }
+.app :is(.exp .exp__x, .dock__x, .modal__x, .ins__x):focus-visible { outline: var(--focus-w, 2px) solid var(--focus-color, #7ea6ff); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .app :is(.exp .exp__x, .dock__x, .modal__x, .ins__x) { transition: none; } }
