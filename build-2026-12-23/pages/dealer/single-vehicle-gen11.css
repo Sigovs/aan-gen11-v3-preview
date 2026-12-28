@@ -1842,7 +1842,7 @@ button.prov:hover { text-decoration: underline; }
 .app .f__l { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
 /* == Record head card (DESIGN.md §21) - three rows with air, as Single Ticket and
    Single Lead; not sticky, so nothing in the sticky stack counts it == */
-:root { --stick-cockpit: 0px; }
+:root { --stick-cockpit: 0px; } /* overridden below by the compact bar (Dec 28) */
 .cockpit.cockpit--card, .cockpit.cockpit--card.cockpit--stuck { position: static; display: flex; flex-direction: column; align-items: stretch; gap: 0; height: auto; margin: var(--s2) 0 var(--gutter); padding: var(--s3) var(--s5) var(--s5); border-radius: var(--r-card); background: var(--sheet); box-shadow: var(--sh-soft); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .cock__top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .cock__top > .cock__back { margin-left: calc(-1 * var(--s3)); }
@@ -1906,4 +1906,36 @@ button.prov:hover { text-decoration: underline; }
   .studio__add { flex-direction: column; justify-content: center; gap: var(--s1); padding: 0 var(--s2); }
   .studio__k { width: 28px; height: 28px; }
   .studio__more { padding: 0 var(--s2); }
+}
+
+/* == Compact sticky bar (Dec 28, as the new backend's Single Vehicle edit) ==
+   Under the platform bar, on the head card's column: back, photo, title, price,
+   prev / next, Photos, Window Stickers, Save. It shows once the card's title row
+   has scrolled under the bar, and the bar squares its lower corners to join it.
+   Fixed, so it takes no row of the app grid; JS sets left / width from the card. */
+:root { --stick-cbar: 60px; --stick-cockpit: calc(var(--stick-cbar) + var(--s2)); }
+.cbar {
+  position: fixed; top: var(--stick-bar); z-index: var(--z-sticky-cockpit);
+  display: flex; align-items: center; gap: var(--s2); height: var(--stick-cbar);
+  padding: 0 var(--s4) 0 var(--s2);
+  border-radius: 0 0 var(--r-card) var(--r-card);
+  background: var(--sheet); box-shadow: var(--sh-soft), inset 0 1px 0 var(--line-2);
+  visibility: hidden; opacity: 0; transform: translateY(-6px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+.cbar.cbar--on { visibility: visible; opacity: 1; transform: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .cbar, .cbar.cbar--on { transform: none; transition: none; } }
+.cbar__thumb { width: 48px; height: 32px; border-radius: 6px; margin-left: var(--s1); }
+.cbar__t { min-width: 0; flex: 0 1 auto; font-size: 18px; font-weight: 600; letter-spacing: -.016em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.cbar .cock__price.cbar__price { font-size: 20px; font-weight: 700; margin: 0 var(--s2) 0 0; }
+.cbar .cock__nav { display: inline-flex; gap: var(--s1); }
+.cbar .pop { right: 0; left: auto; }
+.cbar > .btn, .cbar .pop-wrap, .cbar .cock__nav { flex: none; }
+@media (max-width: 1160px) { .cbar__thumb { display: none; } }
+@media (max-width: 1023.98px) { .cbar .cock__back { font-size: 0; gap: 0; } .cbar .cock__back .i { font-size: 14px; } }
+@media (max-width: 760px) {
+  .cbar { gap: var(--s1); padding: 0 var(--s2); }
+  .cbar .cock__nav, .cbar .pop-wrap, .cbar [data-jump] { display: none; }
+  .cbar__t { font-size: 15px; }
+  .cbar .cock__price.cbar__price { font-size: 16px; }
 }

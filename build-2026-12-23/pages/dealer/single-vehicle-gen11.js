@@ -198,6 +198,14 @@
       ? '<img src="' + esc(v.thumb) + '" alt="Main photo of the ' + esc(v.title) + '">'
       : ic('i-image');
     th.title = v.thumb ? 'Main photo' : 'No main photo in this kit';
+
+    /* the compact sticky bar mirrors the head card (Dec 28) */
+    $('#cbar-title').textContent = v.title;
+    $('#cbar-price').innerHTML = price.innerHTML;
+    $('#cbar-price').className = price.className + ' cbar__price';
+    $('#cbar-ph').textContent = ph.textContent;
+    $('#cbar-ph').className = ph.className;
+    $('#cbar-thumb').innerHTML = th.innerHTML;
   }
 
   function renderRail() {
@@ -724,6 +732,7 @@
       '<div class="caps pop__t">Buyers guides</div>' +
       '<div class="pop__empty">Printing autosaves the additional text.</div>' +
       g.guides.map(function (s) { return '<button class="pop__i" type="button" role="menuitem" data-print="' + esc(s) + '">' + ic('i-file') + '<span>' + esc(s) + '</span></button>'; }).join('');
+    $('#p-prints2').innerHTML = $('#p-prints').innerHTML;
   }
 
   function renderValues() {
@@ -774,6 +783,9 @@
     var cd = $('#cock-dirty');
     cd.textContent = n;
     cd.className = 'btn__n' + (n ? ' btn__n--dirty' : '');
+    var cbd = $('#cbar-dirty');
+    cbd.textContent = n;
+    cbd.className = cd.className;
     ['#review-btn', '#discard-btn', '#save-btn'].forEach(function (s) { $(s).disabled = n === 0; });
 
     $('#p-changes').innerHTML = n
@@ -878,16 +890,28 @@
      because the platform bar is a sibling and cannot see the cockpit in the
      selector tree. */
   (function () {
-    var cockpit = $('#cockpit'), app = $('#app'), stuck = null;
+    var cockpit = $('#cockpit'), app = $('#app'), cbar = $('#cbar'), main = $('.cock__main', cockpit), stuck = null;
+    function place() {
+      var r = cockpit.getBoundingClientRect();
+      cbar.style.left = r.left + 'px';
+      cbar.style.width = r.width + 'px';
+    }
     function onScroll() {
-      var s = window.scrollY > 0 && cockpit.getBoundingClientRect().top <= cssPx('--stick-bar', 68) + 0.5;
+      /* engaged once the card's title row has passed under the platform bar */
+      var s = window.scrollY > 0 && main.getBoundingClientRect().bottom <= cssPx('--stick-bar', 68);
       if (s !== stuck) {
         stuck = s;
         cockpit.classList.toggle('cockpit--stuck', s);
         app.classList.toggle('is-stuck', s);
+        cbar.classList.toggle('cbar--on', s);
+        cbar.setAttribute('aria-hidden', s ? 'false' : 'true');
+        $$('a,button', cbar).forEach(function (b) { b.tabIndex = s ? 0 : -1; });
+        if (!s) { var p2 = $('#p-prints2'); if (p2.classList.contains('pop--open')) closePops(); }
       }
       spy();
     }
+    window.addEventListener('resize', place);
+    place();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     onScroll();
