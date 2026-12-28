@@ -9,7 +9,7 @@
    land this page in a half-dark state at load. Temporary; the dark stage removes it. */
 try { var t = localStorage.getItem('aan-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 var h = location.hash.slice(1).split('&'); if (h.indexOf('dark') >= 0 || h.indexOf('light') >= 0) document.documentElement.setAttribute('data-theme', h.indexOf('dark') >= 0 ? 'dark' : 'light');   /* review hash, applied before the page paints */</script>
-<link rel="stylesheet" href="single-vehicle-gen11.css?v=20261228-cbar2">
+<link rel="stylesheet" href="single-vehicle-gen11.css?v=20261228-ds">
 <link rel="stylesheet" href="../_aan-family.css?v=20261212-w">
 <link rel="stylesheet" href="../_aan-components.css?v=20261215-x">
 </head>
@@ -196,7 +196,7 @@ var h = location.hash.slice(1).split('&'); if (h.indexOf('dark') >= 0 || h.index
        and its actions stay in reach. Mirrors the card; the card stays the full head. -->
   <div class="cbar" id="cbar" aria-hidden="true">
     <a class="btn btn--quiet btn--sm cock__back" href="all-vehicles-gen11.html" tabindex="-1"><svg class="i"><use href="#i-left"/></svg> Back to inventory</a>
-    <span class="cock__thumb cbar__thumb" id="cbar-thumb"></span>
+    <span class="cock__thumb" id="cbar-thumb"></span>
     <span class="cbar__t" id="cbar-title">Vehicle</span>
     <span class="cock__sp"></span>
     <span class="cock__price cbar__price" id="cbar-price"></span>

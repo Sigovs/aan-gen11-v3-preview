@@ -1908,34 +1908,42 @@ button.prov:hover { text-decoration: underline; }
   .studio__more { padding: 0 var(--s2); }
 }
 
-/* == Compact sticky bar (Dec 28, as the new backend's Single Vehicle edit) ==
-   Under the platform bar, on the head card's column: back, photo, title, price,
-   prev / next, Photos, Window Stickers, Save. It shows once the card's title row
-   has scrolled under the bar, and the bar squares its lower corners to join it.
+/* == Record bar — the record head's sticky form (Dec 28; DESIGN.md §21b) ==
+   The new backend's Single Vehicle edit shows it; the Gen 11 system defines it.
+   §2  ATTACHED under the engaged platform bar: square top corners, no gap, one
+       hairline at the seam (the bar's own inset --line-2), the bar's 16px inset.
+   §3  the stack's lower corners take the bar's radius, --r-panel.
+   §4  the engaged stack casts ONE shadow, at its bottom edge (as .hd--stuck).
+   §7  height from the sticky tokens; JS reads them for anchor offsets.
+   §14 a state change: opacity over --dur / --ease, no travel; none under reduced motion.
+   §18 title = section-title role, price = board-figure role; buttons as the head card.
    Fixed, so it takes no row of the app grid; JS sets left / width from the card. */
-:root { --stick-cbar: 60px; --stick-cockpit: calc(var(--stick-cbar) + var(--s2)); }
+:root { --stick-cbar: 56px; --stick-cockpit: calc(var(--stick-cbar) + var(--s2)); }
 .cbar {
   position: fixed; top: var(--stick-bar); z-index: var(--z-sticky-cockpit);
   display: flex; align-items: center; gap: var(--s2); height: var(--stick-cbar);
-  padding: 0 var(--s4) 0 var(--s2);
-  border-radius: 0 0 var(--r-card) var(--r-card);
-  background: var(--sheet); box-shadow: var(--sh-soft); /* the one hairline of the seam is the bar's own (.app.is-stuck .top) */
-  visibility: hidden; opacity: 0; transform: translateY(-6px);
-  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+  padding: 0 var(--s4);
+  border-radius: 0 0 var(--r-panel) var(--r-panel);
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 1px 0 var(--line), 0 10px 20px -16px rgba(34,58,118,.45);
+  visibility: hidden; opacity: 0;
+  transition: opacity var(--dur) var(--ease), visibility 0s linear var(--dur);
 }
-.cbar.cbar--on { visibility: visible; opacity: 1; transform: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s; }
-@media (prefers-reduced-motion: reduce) { .cbar, .cbar.cbar--on { transform: none; transition: none; } }
-.cbar__thumb { width: 48px; height: 32px; border-radius: 6px; margin-left: var(--s1); }
-.cbar__t { min-width: 0; flex: 0 1 auto; font-size: 18px; font-weight: 600; letter-spacing: -.016em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
-.cbar .cock__price.cbar__price { font-size: 20px; font-weight: 700; margin: 0 var(--s2) 0 0; }
+@supports (backdrop-filter: blur(14px)) { .cbar { -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); } }
+html[data-theme="dark"] .cbar { background: rgba(36, 39, 45, .95); }
+.cbar.cbar--on { visibility: visible; opacity: 1; transition: opacity var(--dur) var(--ease), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .cbar, .cbar.cbar--on { transition: none; } }
+.cbar > .cock__back { margin-left: calc(-1 * var(--s3)); }
+.cbar__t { min-width: 0; flex: 0 1 auto; font-size: 18px; font-weight: 600; letter-spacing: -.012em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.cbar .cock__price.cbar__price { margin: 0 var(--s2) 0 0; font-size: 24px; font-weight: 700; letter-spacing: -.015em; }
 .cbar .cock__nav { display: inline-flex; gap: var(--s1); }
 .cbar .pop { right: 0; left: auto; }
 .cbar > .btn, .cbar .pop-wrap, .cbar .cock__nav { flex: none; }
-@media (max-width: 1160px) { .cbar__thumb { display: none; } }
-@media (max-width: 1023.98px) { .cbar .cock__back { font-size: 0; gap: 0; } .cbar .cock__back .i { font-size: 14px; } }
+@media (max-width: 1160px) { .cbar .cock__thumb { display: none; } }
+@media (max-width: 1023.98px) { .cbar .cock__back { font-size: 0; gap: 0; } }
 @media (max-width: 760px) {
   .cbar { gap: var(--s1); padding: 0 var(--s2); }
   .cbar .cock__nav, .cbar .pop-wrap, .cbar [data-jump] { display: none; }
   .cbar__t { font-size: 15px; }
-  .cbar .cock__price.cbar__price { font-size: 16px; }
+  .cbar .cock__price.cbar__price { font-size: 18px; }
 }
