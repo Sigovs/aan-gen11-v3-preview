@@ -1919,7 +1919,7 @@ button.prov:hover { text-decoration: underline; }
   display: flex; align-items: center; gap: var(--s2); height: var(--stick-cbar);
   padding: 0 var(--s4) 0 var(--s2);
   border-radius: 0 0 var(--r-card) var(--r-card);
-  background: var(--sheet); box-shadow: var(--sh-soft), inset 0 1px 0 var(--line-2);
+  background: var(--sheet); box-shadow: var(--sh-soft); /* the one hairline of the seam is the bar's own (.app.is-stuck .top) */
   visibility: hidden; opacity: 0; transform: translateY(-6px);
   transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
 }
